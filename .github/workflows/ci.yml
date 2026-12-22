@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.2
+          terraform_wrapper: false
+      - name: Check formatting
+        run: |
+          terraform fmt -check -recursive terraform
+          terraform fmt -check -recursive examples
+      - name: Initialize and validate roots
+        run: |
+          set -euo pipefail
+          export TF_PLUGIN_CACHE_DIR="$(mktemp -d)"
+          for root in terraform/backend terraform/envs/dev terraform/envs/staging terraform/envs/prod; do
+            export TF_DATA_DIR="$(mktemp -d)"
+            terraform -chdir="$root" init -backend=false -input=false -lockfile=readonly
+            terraform -chdir="$root" validate
+          done
+
+  lambda-tests:
+    runs-on: ubuntu-latest
+    env:
+      AWS_EC2_METADATA_DISABLED: 'true'
+      AWS_DEFAULT_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: testing
+      AWS_SECRET_ACCESS_KEY: testing
+      AWS_SESSION_TOKEN: testing
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: lambda/cost-optimizer/requirements.txt
+      - name: Install test dependencies
+        run: python -m pip install -r lambda/cost-optimizer/requirements.txt
+      - name: Run mocked Lambda unit tests
+        working-directory: lambda/cost-optimizer
+        run: python -m pytest tests -q
+
+  security-report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Install Checkov
+        run: python -m pip install checkov==3.4.15
+      - name: Report Terraform security findings
+        run: checkov -d terraform --framework terraform --soft-fail --compact

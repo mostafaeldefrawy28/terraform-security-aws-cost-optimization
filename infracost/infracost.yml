@@ -1,0 +1,17 @@
+version: 0.1
+
+paths:
+  - terraform/envs/dev
+  - terraform/envs/staging
+  - terraform/envs/prod
+
+usage_files:
+  - usage-dev.yml
+  - usage-staging.yml
+  - usage-prod.yml
+
+outputs:
+  - format: json
+    path: reports/infracost-report.json
+  - format: html
+    path: reports/infracost-report.html

@@ -1,0 +1,10 @@
+{
+  "dry_run": true,
+  "environment": "dev",
+  "mode": "report-only",
+  "snapshot_retention_days": 30,
+  "enable_ec2_optimization": true,
+  "enable_ebs_cleanup": false,
+  "enable_eip_cleanup": false,
+  "enable_snapshot_cleanup": false
+}

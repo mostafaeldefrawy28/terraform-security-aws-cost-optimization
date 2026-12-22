@@ -1,0 +1,10 @@
+# Backend configuration - Update with your values
+terraform {
+  backend "s3" {
+    bucket         = "terraform-state-YOUR_ACCOUNT_ID"
+    key            = "terraform/dev/terraform.tfstate"
+    region         = "us-east-1"
+    dynamodb_table = "terraform-state-lock"
+    encrypt        = true
+  }
+}

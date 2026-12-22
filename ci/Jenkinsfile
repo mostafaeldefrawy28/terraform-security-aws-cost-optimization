@@ -1,0 +1,134 @@
+pipeline {
+  agent any
+
+  environment {
+    AWS_REGION = 'us-east-1'
+    ENV = 'dev'
+  }
+
+  stages {
+    stage('Checkout') {
+      steps {
+        checkout scm
+      }
+    }
+
+    stage('Install Tools') {
+      steps {
+        sh 'bash scripts/install-tools.sh'
+      }
+    }
+
+    stage('Terraform Format') {
+      steps {
+        sh 'terraform fmt -check -recursive terraform/'
+      }
+    }
+
+    stage('Terraform Validate') {
+      steps {
+        dir('terraform/envs/${ENV}') {
+          sh 'terraform init -backend=false'
+          sh 'terraform validate'
+        }
+      }
+    }
+
+    stage('TFLint') {
+      steps {
+        sh 'tflint terraform/'
+      }
+    }
+
+    stage('Checkov Scan') {
+      steps {
+        sh '''
+          checkov -d terraform/ \
+            --framework terraform \
+            --output json \
+            > reports/checkov-report.json || true
+          checkov -d terraform/ --framework terraform
+        '''
+      }
+    }
+
+    stage('tfsec Scan') {
+      steps {
+        sh '''
+          tfsec terraform/ \
+            --format json \
+            -o reports/tfsec-report.json || true
+          tfsec terraform/
+        '''
+      }
+    }
+
+    stage('Conftest') {
+      steps {
+        sh '''
+          conftest test -p policies/conftest terraform/ || true
+        '''
+      }
+    }
+
+    stage('Infracost Estimate') {
+      steps {
+        sh '''
+          infracost breakdown \
+            --path terraform/envs/${ENV}/ \
+            --format json \
+            -o reports/infracost-report.json || true
+        '''
+      }
+    }
+
+    stage('Terraform Plan') {
+      steps {
+        dir('terraform/envs/${ENV}') {
+          sh '''
+            terraform init
+            terraform plan -out=tfplan
+          '''
+        }
+      }
+    }
+
+    stage('Publish Reports') {
+      steps {
+        sh 'ls -la reports/ || true'
+        // Archive reports
+        archiveArtifacts artifacts: 'reports/**', allowEmptyArchive: true
+      }
+    }
+
+    stage('Manual Approval') {
+      when {
+        branch 'main'
+      }
+      steps {
+        input 'Approve terraform apply?'
+      }
+    }
+
+    stage('Terraform Apply') {
+      when {
+        branch 'main'
+      }
+      steps {
+        dir('terraform/envs/${ENV}') {
+          sh 'terraform apply -auto-approve tfplan'
+        }
+      }
+    }
+  }
+
+  post {
+    always {
+      echo 'Pipeline finished'
+      sh 'rm -f terraform/envs/**/*.tfplan' || true
+    }
+    failure {
+      echo 'Pipeline failed - review logs above'
+    }
+  }
+}

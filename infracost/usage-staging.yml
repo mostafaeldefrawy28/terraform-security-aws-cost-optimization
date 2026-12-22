@@ -1,0 +1,16 @@
+# Production environment cost assumptions
+version: 0.1
+metadata:
+  environment: prod
+
+on:
+  aws_instance:
+    operating_hours: 24  # 24/7 operation
+
+  aws_db_instance:
+    backup_retention_days: 30
+    multi_az: true  # High availability
+
+  aws_ebs_volume:
+    iops: 3000
+    throughput: 125

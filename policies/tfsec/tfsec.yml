@@ -1,0 +1,7 @@
+# Minimal tfsec configuration
+# tfsec automatically discovers Terraform files
+
+# To use custom config, place this in root as .tfsec.yml
+# minimum_severity: WARNING
+# exclude:
+#   - aws-ec2-security-group-rules

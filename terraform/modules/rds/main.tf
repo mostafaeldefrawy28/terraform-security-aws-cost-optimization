@@ -1,0 +1,54 @@
+resource "random_password" "db_password" {
+  length  = 32
+  special = true
+}
+
+resource "aws_db_instance" "main" {
+  identifier        = "db-${var.tags["Environment"]}-${data.aws_caller_identity.current.account_id}"
+  engine            = var.engine
+  engine_version    = var.engine == "mysql" ? "8.0" : "14"
+  instance_class    = var.instance_class
+  allocated_storage = var.allocated_storage
+  storage_encrypted = true
+  kms_key_id        = aws_kms_key.rds.arn
+
+  db_name  = "appdb"
+  username = var.username
+  password = random_password.db_password.result
+
+  multi_az                  = var.multi_az
+  publicly_accessible       = false
+  storage_type              = "gp3"
+  iops                      = 3000
+  backup_retention_period   = var.backup_retention_days
+  skip_final_snapshot       = var.skip_final_snapshot
+  final_snapshot_identifier = var.skip_final_snapshot ? null : "db-final-snapshot-${formatdate("YYYY-MM-DD-hhmmss", timestamp())}"
+  copy_tags_to_snapshot     = true
+  deletion_protection       = var.tags["Environment"] == "prod"
+
+  enabled_cloudwatch_logs_exports = ["error", "general", "slowquery"]
+
+  tags = merge(
+    var.tags,
+    {
+      Name = "rds-${var.tags["Environment"]}"
+    }
+  )
+
+  depends_on = [aws_kms_key.rds]
+}
+
+resource "aws_kms_key" "rds" {
+  description             = "KMS key for RDS encryption"
+  deletion_window_in_days = 7
+  enable_key_rotation     = true
+
+  tags = var.tags
+}
+
+resource "aws_kms_alias" "rds" {
+  name          = "alias/rds-${var.tags["Environment"]}"
+  target_key_id = aws_kms_key.rds.key_id
+}
+
+data "aws_caller_identity" "current" {}

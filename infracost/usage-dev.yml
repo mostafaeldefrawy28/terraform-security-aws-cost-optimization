@@ -1,0 +1,17 @@
+# Development environment cost assumptions
+version: 0.1
+metadata:
+  environment: dev
+
+on:
+  aws_instance:
+    # EC2 instances run 8 hours per day (business hours)
+    operating_hours: 8
+
+  aws_ebs_volume:
+    # Low utilization in dev
+    iops: 3000
+
+  aws_db_instance:
+    # Database runs 24/7 but lower compute
+    backup_retention_days: 7

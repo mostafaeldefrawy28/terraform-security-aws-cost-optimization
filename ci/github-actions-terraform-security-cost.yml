@@ -1,0 +1,110 @@
+name: Terraform Security and Cost Scanning
+
+on:
+  pull_request:
+    paths:
+      - 'terraform/**'
+      - 'policies/**'
+  push:
+    branches:
+      - main
+
+env:
+  AWS_REGION: us-east-1
+
+jobs:
+  validate:
+    name: Terraform Validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+
+      - uses: hashicorp/setup-terraform@v2
+        with:
+          terraform_version: 1.5
+
+      - name: Terraform Format Check
+        run: terraform fmt -check -recursive terraform/
+
+      - name: Terraform Validate
+        run: |
+          cd terraform/envs/dev
+          terraform init -backend=false
+          terraform validate
+
+  security-scan:
+    name: Security Scanning
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Install TFLint
+        uses: terraform-linters/setup-tflint@v3
+
+      - name: TFLint Initialization
+        run: tflint --init
+
+      - name: TFLint Check
+        run: tflint terraform/
+
+      - name: Checkov Scan
+        uses: bridgecrewio/checkov-action@master
+        with:
+          directory: terraform
+          framework: terraform
+          output_format: sarif
+          output_file_path: reports/checkov-results.sarif
+
+      - name: tfsec Scan
+        uses: aquasecurity/tfsec-action@v1.0.0
+        with:
+          working_directory: '.'
+          version: latest
+          args: --format sarif --out reports/tfsec-results.sarif
+
+  cost-estimation:
+    name: Cost Estimation
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v3
+
+      - uses: hashicorp/setup-terraform@v2
+
+      - name: Run Infracost
+        run: |
+          curl -s https://raw.githubusercontent.com/infracost/infracost/master/scripts/install.sh | sh
+          infracost breakdown --path terraform/envs/dev/ --format json > infracost.json || true
+
+      - name: Comment Cost Estimate
+        uses: actions/github-script@v6
+        if: github.event_name == 'pull_request'
+        with:
+          script: |
+            const fs = require('fs');
+            const cost = fs.readFileSync('infracost.json', 'utf8');
+            console.log('Cost estimation complete');
+
+  lambda-tests:
+    name: Lambda Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+
+      - uses: actions/setup-python@v4
+        with:
+          python-version: '3.9'
+
+      - name: Install Dependencies
+        run: |
+          cd lambda/cost-optimizer
+          pip install -r requirements.txt
+
+      - name: Run Tests
+        run: |
+          cd lambda/cost-optimizer
+          python -m pytest tests/ -v
+
+      - name: Upload Coverage
+        uses: codecov/codecov-action@v3
+        if: always()

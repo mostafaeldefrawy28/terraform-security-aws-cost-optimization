@@ -1,0 +1,68 @@
+stages:
+  - validate
+  - scan
+  - estimate
+  - test
+
+validate:terraform:
+  stage: validate
+  image: hashicorp/terraform:latest
+  script:
+    - cd terraform/envs/dev
+    - terraform init -backend=false
+    - terraform validate
+  only:
+    - merge_requests
+
+validate:tflint:
+  stage: validate
+  image: ghcr.io/terraform-linters/tflint:latest
+  script:
+    - tflint terraform/
+  only:
+    - merge_requests
+
+scan:checkov:
+  stage: scan
+  image: bridgecrewio/checkov:latest
+  script:
+    - checkov -d terraform/ --framework terraform --output json > checkov-report.json
+    - checkov -d terraform/ --framework terraform
+  artifacts:
+    reports:
+      sarif: checkov-report.json
+  only:
+    - merge_requests
+
+scan:tfsec:
+  stage: scan
+  image: aquasecurity/tfsec:latest
+  script:
+    - tfsec terraform/ --format json -o tfsec-report.json
+    - tfsec terraform/
+  artifacts:
+    reports:
+      sarif: tfsec-report.json
+  only:
+    - merge_requests
+
+test:lambda:
+  stage: test
+  image: python:3.9
+  script:
+    - cd lambda/cost-optimizer
+    - pip install -r requirements.txt
+    - python -m pytest tests/ -v
+  only:
+    - merge_requests
+
+estimate:infracost:
+  stage: estimate
+  image: infracost/infracost:latest
+  script:
+    - infracost breakdown --path terraform/envs/dev/ --format json > infracost.json
+  artifacts:
+    paths:
+      - infracost.json
+  only:
+    - merge_requests

@@ -1,0 +1,12 @@
+# Staging environment cost assumptions
+version: 0.1
+metadata:
+  environment: staging
+
+on:
+  aws_instance:
+    operating_hours: 16  # Extended hours for testing
+
+  aws_db_instance:
+    backup_retention_days: 14
+    multi_az: false

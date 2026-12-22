@@ -1,0 +1,44 @@
+framework:
+  - terraform
+
+checks:
+  - CKV_AWS_1  # ELB access logging
+  - CKV_AWS_2  # EBS encryption
+  - CKV_AWS_3  # EC2 security group rules
+  - CKV_AWS_7  # ELB HTTPS
+  - CKV_AWS_8  # EC2 public IP
+  - CKV_AWS_9  # RDS encryption
+  - CKV_AWS_16 # RDS encryption by default
+  - CKV_AWS_17 # RDS backup enabled
+  - CKV_AWS_18 # RDS publicly accessible
+  - CKV_AWS_21 # S3 versioning
+  - CKV_AWS_26 # CloudTrail enabled
+  - CKV_AWS_27 # S3 bucket-level public access block
+  - CKV_AWS_28 # Lambda function environment encryption
+  - CKV_AWS_33 # KMS rotation enabled
+  - CKV_AWS_34 # S3 bucket log files encrypted
+  - CKV_AWS_35 # CloudTrail log file validation
+  - CKV_AWS_40 # IAM policy document excessive permissions
+  - CKV_AWS_49 # DynamoDB encryption
+  - CKV_AWS_51 # S3 bucket logging
+  - CKV_AWS_52 # CloudFront access logs
+  - CKV_AWS_53 # S3 bucket has public ACLs
+  - CKV_AWS_54 # S3 bucket has public policy
+  - CKV_AWS_55 # S3 bucket default encryption
+  - CKV_AWS_57 # VPC flow logs
+  - CKV_AWS_58 # EC2 EBS encryption
+  - CKV_AWS_62 # EC2 IMDS HTTP disabled
+  - CKV_AWS_63 # EC2 IMDSv2 required
+  - CKV_AWS_65 # SNS encryption
+  - CKV_AWS_66 # VPC endpoint service configured
+
+skip-framework:
+  - docker
+
+exclude-checks:
+  # Add check IDs here if needed to suppress
+  # - CKV_AWS_1
+
+# Custom policies directory
+custom-checks-dir:
+  - ./custom-policies

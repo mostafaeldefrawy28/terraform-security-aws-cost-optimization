@@ -1,3 +1,6 @@
+data "aws_caller_identity" "current" {}
+data "aws_region" "current" {}
+
 resource "aws_iam_role" "lambda_role" {
   name = "lambda-cost-optimizer-${var.environment}"
 
@@ -45,10 +48,15 @@ resource "aws_iam_role_policy" "lambda_ec2_policy" {
           "ec2:StopInstances",
           "ec2:StartInstances"
         ]
-        Resource = "arn:aws:ec2:*:*:instance/*"
+        Resource = "arn:aws:ec2:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:instance/*"
         Condition = {
           StringEquals = {
-            "aws:RequestedRegion" = var.environment
+            "aws:RequestedRegion"         = data.aws_region.current.name
+            "ec2:ResourceTag/Environment" = var.environment
+            "ec2:ResourceTag/AutoStop"    = "true"
+          }
+          StringNotEquals = {
+            "ec2:ResourceTag/Environment" = "prod"
           }
         }
       }

@@ -1,6 +1,6 @@
 # Repository guidance
 
-This portfolio project contains Terraform AWS modules and backend/dev/staging/prod roots, a Python cost-optimizer Lambda with mocked unit tests, educational secure/insecure examples, and security/cost-tool configuration. The GitHub Actions workflow validates without AWS credentials; Checkov is report-only. Alternate CI definitions under `ci/` are templates requiring operator configuration.
+This portfolio project contains Terraform AWS modules and backend/dev/staging/prod roots, a Python cost-optimizer Lambda with mocked unit tests, educational secure/insecure examples, and security/cost-tool configuration. The GitHub Actions workflow validates without AWS credentials; Checkov gates every unaccepted finding. Alternate CI definitions under `ci/` are templates requiring operator configuration.
 
 ## Boundaries
 
@@ -15,4 +15,4 @@ This portfolio project contains Terraform AWS modules and backend/dev/staging/pr
 - `terraform fmt -check -recursive terraform` and `terraform fmt -check -recursive examples`.
 - For `terraform/backend` and `terraform/envs/{dev,staging,prod}`, `terraform init -backend=false -input=false -lockfile=readonly` then `terraform validate`.
 - From `lambda/cost-optimizer`, run `python -m pytest tests -q` with dummy AWS credentials and `AWS_EC2_METADATA_DISABLED=true`.
-- `checkov -d terraform --framework terraform --soft-fail --compact` for report-only findings.
+- `checkov -d terraform --framework terraform --compact` as the security gate. Keep any accepted exception resource-specific, justified inline and recorded in `docs/checkov-triage.md`.

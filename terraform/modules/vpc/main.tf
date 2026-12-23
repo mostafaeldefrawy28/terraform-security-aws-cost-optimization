@@ -142,5 +142,72 @@ resource "aws_route_table_association" "private" {
 
 # Data source for availability zones
 data "aws_availability_zones" "available" {
+  #checkov:skip=CKV_AWS_394:Region-portable lab discovers available zones; pin zone IDs before managing long-lived deployed subnets.
   state = "available"
+}
+
+data "aws_caller_identity" "current" {}
+data "aws_region" "current" {}
+
+resource "aws_cloudwatch_log_group" "flow" {
+  #checkov:skip=CKV_AWS_338:Flow logs use 7-day dev/staging or 30-day prod retention to cap lab ingestion and storage costs.
+  name              = "/vpc/${var.tags["Environment"]}/flow-logs"
+  retention_in_days = var.tags["Environment"] == "prod" ? 30 : 7
+  kms_key_id        = var.log_kms_key_arn
+  tags              = var.tags
+}
+
+resource "aws_iam_role" "flow_logs" {
+  name = "vpc-flow-logs-${var.tags["Environment"]}"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Service = "vpc-flow-logs.amazonaws.com" }
+      Action    = "sts:AssumeRole"
+      Condition = {
+        StringEquals = { "aws:SourceAccount" = data.aws_caller_identity.current.account_id }
+        ArnLike      = { "aws:SourceArn" = "arn:aws:ec2:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:vpc-flow-log/*" }
+      }
+    }]
+  })
+  tags = var.tags
+}
+
+resource "aws_iam_role_policy" "flow_logs" {
+  name = "publish-vpc-flow-logs"
+  role = aws_iam_role.flow_logs.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents", "logs:DescribeLogStreams"]
+        Resource = ["${aws_cloudwatch_log_group.flow.arn}:*", aws_cloudwatch_log_group.flow.arn]
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["logs:DescribeLogGroups"]
+        Resource = "*"
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["kms:Encrypt", "kms:Decrypt", "kms:ReEncrypt*", "kms:GenerateDataKey*", "kms:DescribeKey"]
+        Resource = var.log_kms_key_arn
+        Condition = {
+          StringEquals = { "kms:ViaService" = "logs.${data.aws_region.current.name}.amazonaws.com" }
+        }
+      }
+    ]
+  })
+}
+
+resource "aws_flow_log" "main" {
+  vpc_id               = aws_vpc.main.id
+  traffic_type         = "ALL"
+  log_destination_type = "cloud-watch-logs"
+  log_destination      = aws_cloudwatch_log_group.flow.arn
+  iam_role_arn         = aws_iam_role.flow_logs.arn
+  tags                 = var.tags
+  depends_on           = [aws_iam_role_policy.flow_logs]
 }

@@ -12,7 +12,7 @@ flowchart TD
     Repo --> CI[GitHub Actions validation]
     CI --> Fmt[Terraform format and validate]
     CI --> Tests[Mocked Lambda tests]
-    CI --> Scan[Checkov report-only]
+    CI --> Scan[Checkov security gate]
     Repo --> Review[Reviewed deployment plan - optional]
     Review --> TF[Terraform dev / staging / prod]
     TF --> State[S3 state and DynamoDB lock design]
@@ -67,20 +67,20 @@ python -m pytest tests -q
 cd ../..
 ```
 
-Report-only security scanning:
+Security scanning (the same blocking gate as CI):
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install checkov==3.4.15
-checkov -d terraform --framework terraform --soft-fail --compact
+checkov -d terraform --framework terraform --compact
 ```
 
 ## Verification status
 
-GitHub Actions runs the format check, backend and three environment validations, mocked Python tests, and report-only Checkov on pushes to main and pull requests. The intentionally insecure examples are excluded from the deployment-root security scan. Dependabot tracks the Actions and Terraform providers.
+GitHub Actions runs the format check, backend and three environment validations, mocked Python tests, and a blocking Checkov gate on pushes to main and pull requests. The intentionally insecure examples are excluded from the deployment-root security scan. Dependabot tracks the Actions and Terraform providers.
 
-See [project status](PROJECT-COMPLETION.md) for the local evidence and remaining validation work. AWS deployment, real compliance status, billing savings, disaster recovery and scheduled Lambda actions require separate authenticated runtime validation. Savings examples in the documentation are illustrative, and actual cost depends on usage and current pricing. Checkov findings are reviewed before any deployment.
+See [project status](PROJECT-COMPLETION.md) for the local evidence and remaining validation work. AWS deployment, real compliance status, billing savings, disaster recovery and scheduled Lambda actions require separate authenticated runtime validation. Savings examples in the documentation are illustrative, and actual cost depends on usage and current pricing. See the [Checkov triage](docs/checkov-triage.md) for the original findings, fixes and individually accepted lab exceptions. Review the exceptions and runtime prerequisites before any deployment.
 
 ## Security and cost workflow
 

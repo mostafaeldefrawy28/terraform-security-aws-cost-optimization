@@ -1,4 +1,6 @@
 resource "aws_s3_bucket" "main" {
+  #checkov:skip=CKV2_AWS_62:No event-driven workload consumes application bucket notifications in this lab.
+  #checkov:skip=CKV_AWS_144:Single-region cost-control design; cross-region disaster recovery is a separate decision.
   bucket = var.bucket_name
 
   tags = merge(
@@ -22,8 +24,10 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "main" {
 
   rule {
     apply_server_side_encryption_by_default {
-      sse_algorithm = "AES256"
+      sse_algorithm     = "aws:kms"
+      kms_master_key_id = "alias/aws/s3"
     }
+    bucket_key_enabled = true
   }
 }
 
@@ -83,4 +87,10 @@ resource "aws_s3_bucket_intelligent_tiering_configuration" "main" {
     access_tier = "DEEP_ARCHIVE_ACCESS"
     days        = 180
   }
+}
+
+resource "aws_s3_bucket_logging" "main" {
+  bucket        = aws_s3_bucket.main.id
+  target_bucket = var.access_log_bucket
+  target_prefix = "app/"
 }

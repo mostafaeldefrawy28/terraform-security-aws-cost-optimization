@@ -25,3 +25,8 @@ variable "tags" {
   type        = map(string)
   default     = {}
 }
+
+variable "lambda_log_group_name" {
+  description = "Existing Lambda log group managed by the monitoring module"
+  type        = string
+}

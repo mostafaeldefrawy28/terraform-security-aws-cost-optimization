@@ -10,6 +10,7 @@ module "aws_config" {
 
   config_bucket_name = "aws-config-prod-123456789012"
   environment        = var.environment
+  access_log_bucket = module.s3_access_logs.bucket_id
 
   tags = local.common_tags
 }

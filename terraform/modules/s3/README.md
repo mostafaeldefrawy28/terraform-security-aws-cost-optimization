@@ -9,6 +9,7 @@ module "s3" {
   source = "../modules/s3"
 
   bucket_name = "app-data-prod"
+  access_log_bucket = module.s3_access_logs.bucket_id
   enable_versioning = true
   enable_lifecycle_policies = true
 
@@ -18,6 +19,7 @@ module "s3" {
 
 ## Inputs
 
+- `access_log_bucket` - Destination with a scoped app/ access log delivery policy
 - `bucket_name` - S3 bucket name (must be globally unique)
 - `enable_versioning` - Enable S3 versioning (default: true)
 - `enable_lifecycle_policies` - Enable lifecycle policies (default: true)

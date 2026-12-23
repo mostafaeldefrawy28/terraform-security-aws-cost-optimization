@@ -53,7 +53,7 @@ jobs:
         working-directory: lambda/cost-optimizer
         run: python -m pytest tests -q
 
-  security-report:
+  security-gate:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -62,5 +62,5 @@ jobs:
           python-version: '3.12'
       - name: Install Checkov
         run: python -m pip install checkov==3.4.15
-      - name: Report Terraform security findings
-        run: checkov -d terraform --framework terraform --soft-fail --compact
+      - name: Gate unaccepted Terraform security findings
+        run: checkov -d terraform --framework terraform --compact

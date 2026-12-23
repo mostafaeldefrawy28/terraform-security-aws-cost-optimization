@@ -11,11 +11,11 @@ This is a portfolio infrastructure design and local validation project. The repo
 | Python Lambda tests with dummy credentials and EC2 metadata disabled | 7 tests passed |
 | Checkov 3.4.15, `checkov -d terraform --framework terraform --soft-fail --compact` | Report-only: 143 passed, 48 failed, 0 skipped |
 
-The report-only scan identifies outstanding hardening (including S3 encryption, access controls and versioning). Resolve findings against actual environment requirements before deploying; a green report job does not certify compliance. No AWS resources were provisioned and no measured cost savings, recovery outcomes or production availability are claimed.
+The December 22 report is the historical baseline. On December 23 the [Checkov triage](docs/checkov-triage.md) resolved 32 original findings and accepted 16 with explicit justifications. The strict Checkov gate reported 218 passed, 0 failed, 37 skipped (21 distinct check/resource pairs). All four Terraform roots validated with the committed provider lockfiles and 11 mocked Lambda tests passed.
 
 ## Remaining validation
 
-- Review IAM, networking, storage encryption, access policies, logging and all security findings.
+- Review accepted Checkov exceptions and verify IAM, networking, storage encryption, access policies, and log delivery in an authorized runtime.
 - Configure and review backend, environment variables and cost estimates for a specific isolated AWS account.
 - Run a reviewed Terraform plan before any approved apply.
 - Validate real AWS Config, budgets, backups and recovery behavior; deploy and exercise the Lambda in dry-run mode before approving any mutation.

@@ -402,17 +402,11 @@ Fix:
 
 ### GitHub Actions
 
-```yaml
-- name: Run Checkov scan
-  run: |
-    checkov -d terraform/ --framework terraform --output json > checkov-report.json
+The active workflow uses Checkov 3.4.15 against `terraform/` and fails on every unaccepted finding, independent of severity metadata. The intentionally insecure examples remain outside that gate. Accepted findings have a resource-specific inline justification and an entry in [the triage record](checkov-triage.md).
 
-- name: Check for critical findings
-  run: |
-    if grep '"check_type": "critical"' checkov-report.json; then
-      echo "Critical security issues found!"
-      exit 1
-    fi
+```yaml
+- name: Gate unaccepted Terraform security findings
+  run: checkov -d terraform --framework terraform --compact
 ```
 
 ### Jenkins

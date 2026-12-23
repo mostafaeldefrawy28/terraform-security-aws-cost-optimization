@@ -25,6 +25,7 @@ locals {
 
 module "vpc" {
   source               = "../../modules/vpc"
+  log_kms_key_arn      = module.monitoring.log_kms_key_arn
   vpc_cidr             = "10.2.0.0/16"
   public_subnet_cidrs  = ["10.2.1.0/24", "10.2.2.0/24"]
   private_subnet_cidrs = ["10.2.10.0/24", "10.2.11.0/24"]
@@ -57,8 +58,19 @@ module "rds" {
   tags                  = local.common_tags
 }
 
+module "s3_access_logs" {
+  source      = "../../modules/s3-access-logs"
+  bucket_name = "s3-access-logs-${var.environment}-${data.aws_caller_identity.current.account_id}"
+  source_buckets = {
+    app    = "app-data-${var.environment}-${data.aws_caller_identity.current.account_id}"
+    config = "aws-config-${var.environment}-${data.aws_caller_identity.current.account_id}"
+  }
+  tags = local.common_tags
+}
+
 module "s3" {
   source                     = "../../modules/s3"
+  access_log_bucket          = module.s3_access_logs.bucket_id
   bucket_name                = "app-data-${var.environment}-${data.aws_caller_identity.current.account_id}"
   enable_versioning          = true
   enable_lifecycle_policies  = true
@@ -89,18 +101,20 @@ module "budgets" {
 
 module "aws_config" {
   source             = "../../modules/aws-config"
+  access_log_bucket  = module.s3_access_logs.bucket_id
   config_bucket_name = "aws-config-${var.environment}-${data.aws_caller_identity.current.account_id}"
   environment        = var.environment
   tags               = local.common_tags
 }
 
 module "cost_optimization" {
-  source              = "../../modules/cost-optimization"
-  lambda_role_arn     = module.iam.lambda_role_arn
-  environment         = var.environment
-  schedule_expression = "cron(0 2 ? * * *)"
-  dry_run             = var.cost_optimizer_dry_run
-  tags                = local.common_tags
+  source                = "../../modules/cost-optimization"
+  lambda_log_group_name = module.monitoring.lambda_log_group_name
+  lambda_role_arn       = module.iam.lambda_role_arn
+  environment           = var.environment
+  schedule_expression   = "cron(0 2 ? * * *)"
+  dry_run               = var.cost_optimizer_dry_run
+  tags                  = local.common_tags
 }
 
 module "backup_dr" {

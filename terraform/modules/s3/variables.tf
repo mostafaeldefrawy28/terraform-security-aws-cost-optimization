@@ -26,3 +26,8 @@ variable "tags" {
   type        = map(string)
   default     = {}
 }
+
+variable "access_log_bucket" {
+  description = "S3 server access log destination with a scoped app/ delivery policy"
+  type        = string
+}

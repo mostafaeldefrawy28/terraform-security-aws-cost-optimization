@@ -37,6 +37,8 @@ module "ec2" {
   instance_type         = var.instance_type
   ami                   = data.aws_ami.amazon_linux_2.id
   instance_count        = 2
+  vpc_id                = module.vpc.vpc_id
+  vpc_cidr              = module.vpc.vpc_cidr
   subnet_ids            = module.vpc.public_subnet_ids
   enable_monitoring     = true
   enable_auto_stop_tags = var.environment != "prod"

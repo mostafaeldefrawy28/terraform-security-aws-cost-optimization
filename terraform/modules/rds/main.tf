@@ -16,15 +16,16 @@ resource "aws_db_instance" "main" {
   username = var.username
   password = random_password.db_password.result
 
-  multi_az                  = var.multi_az
-  publicly_accessible       = false
-  storage_type              = "gp3"
-  iops                      = 3000
-  backup_retention_period   = var.backup_retention_days
-  skip_final_snapshot       = var.skip_final_snapshot
-  final_snapshot_identifier = var.skip_final_snapshot ? null : "db-final-snapshot-${formatdate("YYYY-MM-DD-hhmmss", timestamp())}"
-  copy_tags_to_snapshot     = true
-  deletion_protection       = var.tags["Environment"] == "prod"
+  multi_az                   = var.multi_az
+  publicly_accessible        = false
+  auto_minor_version_upgrade = true
+  storage_type               = "gp3"
+  iops                       = 3000
+  backup_retention_period    = var.backup_retention_days
+  skip_final_snapshot        = var.skip_final_snapshot
+  final_snapshot_identifier  = var.skip_final_snapshot ? null : "db-final-snapshot-${formatdate("YYYY-MM-DD-hhmmss", timestamp())}"
+  copy_tags_to_snapshot      = true
+  deletion_protection        = var.tags["Environment"] == "prod"
 
   enabled_cloudwatch_logs_exports = ["error", "general", "slowquery"]
 

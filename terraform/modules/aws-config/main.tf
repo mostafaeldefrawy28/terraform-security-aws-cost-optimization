@@ -4,6 +4,15 @@ resource "aws_s3_bucket" "config" {
   tags = var.tags
 }
 
+resource "aws_s3_bucket_public_access_block" "config" {
+  bucket = aws_s3_bucket.config.id
+
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
 resource "aws_s3_bucket_versioning" "config" {
   bucket = aws_s3_bucket.config.id
 
@@ -73,7 +82,8 @@ resource "aws_config_configuration_recorder" "main" {
   name     = "config-recorder-${var.environment}"
   role_arn = aws_iam_role.config_role.arn
   recording_group {
-    all_supported = true
+    all_supported                 = true
+    include_global_resource_types = true
   }
 
   depends_on = [aws_iam_role_policy_attachment.config_policy]

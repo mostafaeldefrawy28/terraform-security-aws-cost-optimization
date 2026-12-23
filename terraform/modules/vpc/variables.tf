@@ -27,3 +27,8 @@ variable "tags" {
   type        = map(string)
   default     = {}
 }
+
+variable "log_kms_key_arn" {
+  description = "KMS key authorized for this environment's VPC flow log group"
+  type        = string
+}

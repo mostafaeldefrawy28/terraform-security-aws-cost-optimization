@@ -123,3 +123,36 @@ def test_lambda_handler_error(mock_event):
 
         assert response['statusCode'] == 500
         assert 'error' in response['body']
+
+
+@pytest.mark.parametrize("environment,mode,state,expected", [
+    ("dev", "stop-nonprod-ec2", "running", ["i-eligible"]),
+    ("dev", "start-nonprod-ec2", "stopped", ["i-eligible"]),
+    ("prod", "stop-nonprod-ec2", "running", []),
+    ("prod", "start-nonprod-ec2", "stopped", []),
+])
+@patch("app.ec2_client")
+def test_ec2_actions_require_nonprod_environment_and_opt_in(mock_ec2, environment, mode, state, expected):
+    instances = []
+    for name, env, opt_in in [
+        ("eligible", "dev", "true"),
+        ("other", "staging", "true"),
+        ("prod", "prod", "true"),
+        ("opt-out", "dev", "false"),
+    ]:
+        instances.append({
+            "InstanceId": f"i-{name}",
+            "InstanceType": "t3.micro",
+            "State": {"Name": state},
+            "Tags": [
+                {"Key": "Environment", "Value": env},
+                {"Key": "AutoStop", "Value": opt_in},
+            ],
+        })
+    mock_ec2.describe_instances.return_value = {"Reservations": [{"Instances": instances}]}
+
+    optimizer = CostOptimizer({"environment": environment, "mode": mode, "dry_run": False})
+    result = optimizer.run()["summary"]
+    assert result["instance_ids"] == expected
+    action = mock_ec2.stop_instances if state == "running" else mock_ec2.start_instances
+    assert [call.kwargs["InstanceIds"][0] for call in action.call_args_list] == expected

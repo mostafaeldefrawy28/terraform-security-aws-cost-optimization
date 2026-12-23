@@ -8,8 +8,18 @@ resource "aws_backup_vault" "main" {
 }
 
 resource "aws_kms_key" "backup" {
-  count                   = var.enable_backup ? 1 : 0
-  description             = "KMS key for backup encryption"
+  count       = var.enable_backup ? 1 : 0
+  description = "KMS key for backup encryption"
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid       = "EnableAccountIAMPermissions"
+      Effect    = "Allow"
+      Principal = { AWS = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root" }
+      Action    = "kms:*"
+      Resource  = "*"
+    }]
+  })
   deletion_window_in_days = 7
   enable_key_rotation     = true
 
@@ -89,3 +99,5 @@ resource "aws_iam_role_policy_attachment" "backup_policy" {
   role       = aws_iam_role.backup[0].name
   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSBackupServiceRolePolicyForBackup"
 }
+
+data "aws_caller_identity" "current" {}

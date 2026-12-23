@@ -38,3 +38,13 @@ variable "tags" {
   type        = map(string)
   default     = {}
 }
+
+variable "vpc_id" {
+  description = "VPC containing the EC2 instances and security group"
+  type        = string
+}
+
+variable "vpc_cidr" {
+  description = "VPC CIDR allowed to reach the EC2 instances"
+  type        = string
+}

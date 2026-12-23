@@ -91,7 +91,7 @@ class CostOptimizer:
             for instance in reservation['Instances']:
                 tags = {tag['Key']: tag['Value'] for tag in instance.get('Tags', [])}
 
-                if tags.get('AutoStop') == 'true' and instance['State']['Name'] == 'running':
+                if self._eligible_for_ec2_action(tags) and instance['State']['Name'] == 'running':
                     auto_stop_count += 1
                     instances.append({
                         'instance_id': instance['InstanceId'],
@@ -105,6 +105,13 @@ class CostOptimizer:
             'auto_stop_eligible': auto_stop_count,
             'instances': instances
         }
+
+    def _eligible_for_ec2_action(self, tags: Dict[str, str]) -> bool:
+        return (
+            self.environment != 'prod'
+            and tags.get('Environment') == self.environment
+            and tags.get('AutoStop') == 'true'
+        )
 
     def _optimize_ec2_stop(self) -> Dict[str, Any]:
         """Stop EC2 instances with AutoStop tag"""
@@ -135,16 +142,23 @@ class CostOptimizer:
         }
 
     def _optimize_ec2_start(self) -> Dict[str, Any]:
-        """Start stopped EC2 instances"""
+        """Start stopped EC2 instances explicitly tagged for this non-production environment."""
         logger.info("Optimizing EC2 instances (start)")
 
         response = ec2_client.describe_instances(
-            Filters=[{'Name': 'instance-state-name', 'Values': ['stopped']}]
+            Filters=[
+                {'Name': 'instance-state-name', 'Values': ['stopped']},
+                {'Name': 'tag:Environment', 'Values': [self.environment]},
+                {'Name': 'tag:AutoStop', 'Values': ['true']}
+            ]
         )
         started = []
 
         for reservation in response['Reservations']:
             for instance in reservation['Instances']:
+                tags = {tag['Key']: tag['Value'] for tag in instance.get('Tags', [])}
+                if not self._eligible_for_ec2_action(tags):
+                    continue
                 instance_id = instance['InstanceId']
 
                 if not self.dry_run:

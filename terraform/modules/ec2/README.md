@@ -12,6 +12,8 @@ module "ec2" {
   ami           = "ami-0c55b159cbfafe1f0"
   instance_count = 2
   subnet_ids    = module.vpc.public_subnet_ids
+  vpc_id = module.vpc.vpc_id
+  vpc_cidr = module.vpc.vpc_cidr
 
   enable_monitoring = true
   tags              = local.common_tags
@@ -23,6 +25,7 @@ module "ec2" {
 - `instance_type` - EC2 instance type (default: t3.micro for dev, t3.medium for prod)
 - `ami` - AMI ID (default: Amazon Linux 2)
 - `instance_count` - Number of instances to launch (default: 1)
+- `vpc_id` and `vpc_cidr` - VPC scope of the instance security group
 - `subnet_ids` - List of subnet IDs for instance placement
 - `enable_monitoring` - Enable detailed CloudWatch monitoring (default: true)
 - `enable_auto_stop_tags` - Add AutoStop tag for cost optimization (default: true for non-prod)

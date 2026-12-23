@@ -1,10 +1,3 @@
-resource "aws_cloudwatch_log_group" "cost_optimizer" {
-  name              = "/aws/lambda/cost-optimizer-${var.environment}"
-  retention_in_days = var.environment == "prod" ? 30 : 7
-
-  tags = var.tags
-}
-
 resource "aws_cloudwatch_event_rule" "cost_optimizer" {
   name                = "cost-optimizer-${var.environment}"
   description         = "Trigger cost optimization Lambda"

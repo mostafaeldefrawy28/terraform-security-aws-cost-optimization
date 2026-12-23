@@ -35,7 +35,8 @@ locals {
 
 # VPC
 module "vpc" {
-  source = "../../modules/vpc"
+  source          = "../../modules/vpc"
+  log_kms_key_arn = module.monitoring.log_kms_key_arn
 
   vpc_cidr             = "10.0.0.0/16"
   public_subnet_cidrs  = ["10.0.1.0/24", "10.0.2.0/24"]
@@ -52,6 +53,8 @@ module "ec2" {
   instance_type  = var.instance_type
   ami            = data.aws_ami.amazon_linux_2.id
   instance_count = 2
+  vpc_id         = module.vpc.vpc_id
+  vpc_cidr       = module.vpc.vpc_cidr
   subnet_ids     = module.vpc.public_subnet_ids
 
   enable_monitoring     = true
@@ -76,8 +79,19 @@ module "rds" {
 }
 
 # S3
+module "s3_access_logs" {
+  source      = "../../modules/s3-access-logs"
+  bucket_name = "s3-access-logs-${var.environment}-${data.aws_caller_identity.current.account_id}"
+  source_buckets = {
+    app    = "app-data-${var.environment}-${data.aws_caller_identity.current.account_id}"
+    config = "aws-config-${var.environment}-${data.aws_caller_identity.current.account_id}"
+  }
+  tags = local.common_tags
+}
+
 module "s3" {
-  source = "../../modules/s3"
+  source            = "../../modules/s3"
+  access_log_bucket = module.s3_access_logs.bucket_id
 
   bucket_name                = "app-data-${var.environment}-${data.aws_caller_identity.current.account_id}"
   enable_versioning          = true
@@ -118,7 +132,8 @@ module "budgets" {
 
 # AWS Config
 module "aws_config" {
-  source = "../../modules/aws-config"
+  source            = "../../modules/aws-config"
+  access_log_bucket = module.s3_access_logs.bucket_id
 
   config_bucket_name = "aws-config-${var.environment}-${data.aws_caller_identity.current.account_id}"
   environment        = var.environment
@@ -128,7 +143,8 @@ module "aws_config" {
 
 # Cost Optimization
 module "cost_optimization" {
-  source = "../../modules/cost-optimization"
+  source                = "../../modules/cost-optimization"
+  lambda_log_group_name = module.monitoring.lambda_log_group_name
 
   lambda_role_arn     = module.iam.lambda_role_arn
   environment         = var.environment

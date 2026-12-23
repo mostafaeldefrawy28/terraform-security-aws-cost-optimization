@@ -1,6 +1,6 @@
 # Cost Optimization Module
 
-Creates EventBridge schedule, Lambda deployment, and IAM permissions for cost optimization.
+Creates the EventBridge schedule and target for the cost optimizer. Pass the existing encrypted log group name from the monitoring module.
 
 ## Usage
 
@@ -10,6 +10,7 @@ module "cost_optimization" {
 
   lambda_role_arn = module.iam.lambda_role_arn
   environment     = var.environment
+  lambda_log_group_name = module.monitoring.lambda_log_group_name
 
   tags = local.common_tags
 }

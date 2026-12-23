@@ -88,6 +88,21 @@ Use the [security scanning guide](docs/security-scanning.md) and [cost optimizat
 
 For a real AWS account, configure `.env` from `.env.example` and environment `terraform.tfvars` from the supplied examples. Keep those local, provision the backend after owner approval, and review a Terraform plan and scanner findings before any apply. The alternate GitLab/Jenkins and original GitHub pipeline templates need credential, approval, and deployment configuration.
 
+## Design decisions & trade-offs
+
+- Reusable Terraform modules and independent environment roots keep cloud design consistent while limiting the scope of each state file. Shared module changes require validation across backend, dev, staging and prod.
+- The separate S3/DynamoDB backend bootstrap uses KMS encryption, versioning, scoped access logging and lifecycle rules. Recoverable state history introduces a bootstrap dependency and ongoing key, log and version-storage costs.
+- Checkov now blocks every unaccepted finding, with resource-specific lab exceptions documented in the [triage record](docs/checkov-triage.md). The stricter gate provides repeatable feedback, while each accepted cost or retention trade-off needs review before an actual deployment.
+- VPC flow logs, KMS-encrypted CloudWatch log groups, and private S3 access-log destinations improve visibility and data protection. Additional keys, retained objects and log ingestion add charges and delivery permissions that need runtime validation.
+- The Lambda cost optimizer defaults to dry-run and report-only, and optional instance actions require matching environment and opt-in tags outside production. This protects against broad mutations, while realized savings still require approved actions and billing evidence.
+- Backend-free Terraform checks and mocked Lambda tests run without AWS credentials. This reduces validation cost and credential exposure, while actual IAM permissions, regional configuration and recovery remain runtime questions.
+
+## What I would do next
+
+- Run an approved, cost-bounded AWS plan and deployment, testing KMS grants, Config and flow-log delivery, and the state backend.
+- Exercise backup/restore and review the retained Checkov exceptions against target availability, retention and recovery requirements.
+- Compare cost-optimizer reports with actual billing and require explicit review before any tagged resource action.
+
 ## Documentation
 
 - [Architecture](docs/architecture.md)

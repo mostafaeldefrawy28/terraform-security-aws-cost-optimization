@@ -88,6 +88,20 @@ Use the [security scanning guide](docs/security-scanning.md) and [cost optimizat
 
 For a real AWS account, configure `.env` from `.env.example` and environment `terraform.tfvars` from the supplied examples. Keep those local, provision the backend after owner approval, and review a Terraform plan and scanner findings before any apply. The alternate GitLab/Jenkins and original GitHub pipeline templates need credential, approval, and deployment configuration.
 
+## Design decisions & trade-offs
+
+- Reusable Terraform modules and independent environment roots keep cloud design consistent while limiting the scope of each state file. Each module change needs checks against backend, dev, staging and prod.
+- The S3 and DynamoDB backend bootstrap is a separate root so remote state can be provisioned before workloads. This introduces a bootstrap and access-policy dependency that must be managed deliberately.
+- The Lambda cost optimizer defaults to reporting and dry-run, which lets operators review candidates before changing resources. Savings require approval and measured billing data, and the report alone cannot establish realized savings.
+- Checkov scans deployment roots while intentionally insecure training examples stay separate. Report-only scanning exposes findings for review but allows a validation run to succeed with unresolved issues.
+- GitHub Actions uses backend-free validation and mocked Lambda calls for fast, credential-free feedback. It cannot establish actual IAM permissions, account compliance, recovery behavior or AWS costs.
+
+## What I would do next
+
+- Triage the Checkov findings, fix configuration risks and enforce the agreed security gates.
+- Run an approved, cost-bounded AWS plan and deployment, including backend access and backup/restore tests.
+- Compare cost-optimizer reports with actual billing and require review before any tagged resource action.
+
 ## Documentation
 
 - [Architecture](docs/architecture.md)

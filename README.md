@@ -90,17 +90,18 @@ For a real AWS account, configure `.env` from `.env.example` and environment `te
 
 ## Design decisions & trade-offs
 
-- Reusable Terraform modules and independent environment roots keep cloud design consistent while limiting the scope of each state file. Each module change needs checks against backend, dev, staging and prod.
-- The S3 and DynamoDB backend bootstrap is a separate root so remote state can be provisioned before workloads. This introduces a bootstrap and access-policy dependency that must be managed deliberately.
-- The Lambda cost optimizer defaults to reporting and dry-run, which lets operators review candidates before changing resources. Savings require approval and measured billing data, and the report alone cannot establish realized savings.
-- Checkov scans deployment roots while intentionally insecure training examples stay separate. Report-only scanning exposes findings for review but allows a validation run to succeed with unresolved issues.
-- GitHub Actions uses backend-free validation and mocked Lambda calls for fast, credential-free feedback. It cannot establish actual IAM permissions, account compliance, recovery behavior or AWS costs.
+- Reusable Terraform modules and independent environment roots keep cloud design consistent while limiting the scope of each state file. Shared module changes require validation across backend, dev, staging and prod.
+- The separate S3/DynamoDB backend bootstrap uses KMS encryption, versioning, scoped access logging and lifecycle rules. Recoverable state history introduces a bootstrap dependency and ongoing key, log and version-storage costs.
+- Checkov now blocks every unaccepted finding, with resource-specific lab exceptions documented in the [triage record](docs/checkov-triage.md). The stricter gate provides repeatable feedback, while each accepted cost or retention trade-off needs review before an actual deployment.
+- VPC flow logs, KMS-encrypted CloudWatch log groups, and private S3 access-log destinations improve visibility and data protection. Additional keys, retained objects and log ingestion add charges and delivery permissions that need runtime validation.
+- The Lambda cost optimizer defaults to dry-run and report-only, and optional instance actions require matching environment and opt-in tags outside production. This protects against broad mutations, while realized savings still require approved actions and billing evidence.
+- Backend-free Terraform checks and mocked Lambda tests run without AWS credentials. This reduces validation cost and credential exposure, while actual IAM permissions, regional configuration and recovery remain runtime questions.
 
 ## What I would do next
 
-- Triage the Checkov findings, fix configuration risks and enforce the agreed security gates.
-- Run an approved, cost-bounded AWS plan and deployment, including backend access and backup/restore tests.
-- Compare cost-optimizer reports with actual billing and require review before any tagged resource action.
+- Run an approved, cost-bounded AWS plan and deployment, testing KMS grants, Config and flow-log delivery, and the state backend.
+- Exercise backup/restore and review the retained Checkov exceptions against target availability, retention and recovery requirements.
+- Compare cost-optimizer reports with actual billing and require explicit review before any tagged resource action.
 
 ## Documentation
 

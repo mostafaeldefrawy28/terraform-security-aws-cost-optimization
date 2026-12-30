@@ -1,6 +1,6 @@
 import pytest
 import json
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock, call, patch
 from app import CostOptimizer
 
 
@@ -47,8 +47,33 @@ def test_scan_ec2_instances(mock_ec2, optimizer):
     }
 
     summary = optimizer._scan_ec2_instances()
-    assert summary['count'] > 0
-    assert summary['auto_stop_eligible'] > 0
+    assert summary['count'] == 1
+    assert summary['auto_stop_eligible'] == 1
+
+
+@patch('app.ec2_client')
+def test_report_counts_all_pages_and_only_eligible_running_instances(mock_ec2, optimizer):
+    tags = [{'Key': 'Environment', 'Value': 'dev'}, {'Key': 'AutoStop', 'Value': 'true'}]
+    mock_ec2.describe_instances.side_effect = [
+        {'Reservations': [{'Instances': [
+            {'InstanceId': 'i-untagged', 'State': {'Name': 'running'}},
+            {'InstanceId': 'i-stopped', 'State': {'Name': 'stopped'}, 'Tags': tags},
+        ]}], 'NextToken': 'page-2'},
+        {'Reservations': [{'Instances': [
+            {'InstanceId': 'i-eligible', 'InstanceType': 't3.micro',
+             'State': {'Name': 'running'}, 'Tags': tags},
+        ]}]},
+    ]
+    mock_ec2.describe_volumes.return_value = {'Volumes': []}
+    mock_ec2.describe_addresses.return_value = {'Addresses': []}
+    mock_ec2.describe_snapshots.return_value = {'Snapshots': []}
+
+    report = optimizer.run()['summary']
+    assert report['ec2_instances_scanned'] == 3
+    assert report['ec2_auto_stop_eligible'] == 1
+    assert mock_ec2.describe_instances.call_args_list == [call(), call(NextToken='page-2')]
+    mock_ec2.stop_instances.assert_not_called()
+    mock_ec2.start_instances.assert_not_called()
 
 
 @patch('app.ec2_client')

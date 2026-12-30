@@ -83,26 +83,29 @@ class CostOptimizer:
         """Scan EC2 instances for cost optimization"""
         logger.info("Scanning EC2 instances")
 
-        response = ec2_client.describe_instances()
+        scanned = 0
         instances = []
-        auto_stop_count = 0
-
-        for reservation in response['Reservations']:
-            for instance in reservation['Instances']:
-                tags = {tag['Key']: tag['Value'] for tag in instance.get('Tags', [])}
-
-                if self._eligible_for_ec2_action(tags) and instance['State']['Name'] == 'running':
-                    auto_stop_count += 1
-                    instances.append({
-                        'instance_id': instance['InstanceId'],
-                        'instance_type': instance['InstanceType'],
-                        'tags': tags,
-                        'state': instance['State']['Name']
-                    })
+        response = ec2_client.describe_instances()
+        while True:
+            for reservation in response['Reservations']:
+                for instance in reservation['Instances']:
+                    scanned += 1
+                    tags = {tag['Key']: tag['Value'] for tag in instance.get('Tags', [])}
+                    if self._eligible_for_ec2_action(tags) and instance['State']['Name'] == 'running':
+                        instances.append({
+                            'instance_id': instance['InstanceId'],
+                            'instance_type': instance['InstanceType'],
+                            'tags': tags,
+                            'state': instance['State']['Name']
+                        })
+            token = response.get('NextToken')
+            if not token:
+                break
+            response = ec2_client.describe_instances(NextToken=token)
 
         return {
-            'count': len(instances),
-            'auto_stop_eligible': auto_stop_count,
+            'count': scanned,
+            'auto_stop_eligible': len(instances),
             'instances': instances
         }
 
